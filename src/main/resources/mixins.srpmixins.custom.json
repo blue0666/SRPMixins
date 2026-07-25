@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "srpmixins.mixin.bluecustommixin",
+  "refmap": "mixins.srpmixins.refmap.json",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "minVersion": "0.8",
+  "mixins": [
+    "buffdelete.PotionCOTHMixin",
+    "derive.DistortedEnlightenmentEvents",
+    "derive.EntityPCosmicalEffectClearMixin",
+    "derive.EntityPCosmicalMixin",
+    "derive.EntityParasiteBaseSetHealthMixin",
+    "derive.PotionDistortedEnlightenmentMixin",
+    "potionnotbadfix.SRPEffectBaseMixin"
+  ],
+  "injectors": {
+    "maxShiftBy": 10
+  },
+  "client": [
+    "buffdelete.VomitDeletionMixin"
+  ]
+}

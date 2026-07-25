@@ -1,0 +1,85 @@
+{
+  "pools": [
+    {
+      "name": "pool for contenttweaker:blood_tear",
+      "entries": [
+        {
+          "conditions": [
+            {
+              "chance": 1.0,
+              "looting_multiplier": 0.0,
+              "condition": "minecraft:random_chance_with_looting"
+            }
+          ],
+          "type": "item",
+          "functions": [
+            {
+              "count": 3.0,
+              "function": "minecraft:set_count"
+            },
+            {
+              "count": 0.0,
+              "function": "minecraft:looting_enchant"
+            }
+          ],
+          "name": "contenttweaker:blood_tear"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "name": "pool for draconite",
+      "entries": [
+        {
+          "conditions": [
+            {
+              "chance": 1.0,
+              "looting_multiplier": 0.0,
+              "condition": "minecraft:random_chance_with_looting"
+            }
+          ],
+          "type": "item",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            },
+            {
+              "count": 0.0,
+              "function": "minecraft:looting_enchant"
+            }
+          ],
+          "name": "srparasites:trophy_boom_orb"
+        }
+      ],
+      "rolls": 1.0
+    },
+    {
+      "name": "pool for srparasites:derived_parasites",
+      "entries": [
+        {
+          "conditions": [
+            {
+              "chance": 0.6,
+              "looting_multiplier": 0.0,
+              "condition": "minecraft:random_chance_with_looting"
+            }
+          ],
+          "type": "item",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            },
+            {
+              "count": 0.0,
+              "function": "minecraft:looting_enchant"
+            }
+          ],
+          "name": "srparasites:vile_shell"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ]
+}

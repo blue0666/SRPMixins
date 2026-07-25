@@ -1,0 +1,187 @@
+package srpmixins.mixin.parabiome;
+
+import com.dhanantry.scapeandrunparasites.block.BlockParasiteSpreading;
+import com.dhanantry.scapeandrunparasites.block.IMetaName;
+import com.dhanantry.scapeandrunparasites.init.SRPBlocks;
+import com.dhanantry.scapeandrunparasites.util.ParasiteEventWorld;
+import com.dhanantry.scapeandrunparasites.util.config.SRPConfig;
+import com.dhanantry.scapeandrunparasites.util.config.SRPConfigSystems;
+import com.dhanantry.scapeandrunparasites.util.config.SRPConfigWorld;
+import com.dhanantry.scapeandrunparasites.world.SRPSaveData;
+import com.dhanantry.scapeandrunparasites.world.biome.BiomeParasiteBase;
+import net.minecraft.block.*;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.common.IPlantable;
+import net.minecraftforge.common.MinecraftForge;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import srpmixins.compat.CompatUtil;
+import srpmixins.compat.CotesiaCompat;
+import srpmixins.config.SRPMixinsConfigHandler;
+import srpmixins.event.BlockInfestationEvent;
+import srpmixins.rules.BlockTransformationRule;
+import srpmixins.util.customphasemechanics.SRPSaveDataInterface;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
+
+@Mixin(BlockParasiteSpreading.class)
+public abstract class BiomeSpreadOverhaul {
+    @Unique
+    private static void spawnGenFeatureParasite(World worldIn, BlockPos pos, Random rand) {
+        if (pos == null || worldIn == null) return;
+        try {
+            Biome biome = worldIn.getBiome(pos);
+            if (biome instanceof BiomeParasiteBase) {
+                ((BiomeParasiteBase) biome).spawnGenFeatureParasite(worldIn, pos, rand);
+            }
+        } catch (Exception e) {
+            // 静默处理异常，不影响主要功能
+        }
+    }
+
+    @Unique
+    private static void spawnGenRoofParasite(World worldIn, BlockPos pos, Random rand) {
+        if (pos == null || worldIn == null) return;
+        try {
+            Biome biome = worldIn.getBiome(pos);
+            if (biome instanceof BiomeParasiteBase) {
+                ((BiomeParasiteBase) biome).spawnGenRoofParasite(worldIn, pos, rand);
+            }
+        } catch (Exception e) {
+            // 静默处理异常，不影响主要功能
+        }
+    }
+    @Shadow(remap = false) public static int blockParasiteCount;
+
+    /**
+     * @author Nischhelm
+     * @reason stupid and laggy
+     */
+    @Overwrite(remap = false)
+    public static void spreadBiomeBlockStain(World worldIn, BlockPos startPos, Random rand) {
+        if(CompatUtil.cotesia.isLoaded()) if(CotesiaCompat.spreadBiomeInject(worldIn, startPos, rand)) return;
+
+        if(SRPMixinsConfigHandler.parabiome.fixBiomeSpreadingLimit && blockParasiteCount > SRPConfig.BlockParasiteLimit) return;
+
+        int convertedCount = 0;
+
+        BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+        for (EnumFacing facing : EnumFacing.values()) {
+            blockPos.setPos(startPos).move(facing);
+            IBlockState state = worldIn.getBlockState(blockPos);
+            Material material = state.getMaterial();
+            if (material == Material.AIR) continue;
+
+            Block block = state.getBlock();
+            if (block instanceof IMetaName) continue;
+
+            if (block.isWood(worldIn, blockPos) || block == SRPBlocks.InfestedStain) {
+                ++convertedCount;
+                worldIn.setBlockState(blockPos, SRPBlocks.ParasiteTrunk.getDefaultState());
+                continue;
+            }
+
+            BlockTransformationRule rule = BlockTransformationRule.getFirstApplicableRule(material, block);
+            if(rule == null) continue;
+            BlockInfestationEvent event = new BlockInfestationEvent(worldIn, blockPos, state, rule.getResultState(), true, rule).setFacing(facing);
+            boolean isCanceled = MinecraftForge.EVENT_BUS.post(event);
+            if(event.isCanceledFully()) break;
+            if(isCanceled) continue;
+            if(event.getResultState() == null) continue;
+
+            if(!rule.getSkipHardnessCheck() && srpmixins$blockIsBlacklistedForBiome(worldIn, blockPos, block, state)) continue;
+
+            worldIn.setBlockState(blockPos, event.getResultState());
+            if(event.generatesAbove) spawnGenFeatureParasite(worldIn, blockPos.up(), rand);
+            if(event.generatesBelow) spawnGenRoofParasite(worldIn, blockPos.down(), rand);
+            if(event.increasesPoints) ++convertedCount;
+        }
+
+        if (convertedCount != 0) {
+            blockParasiteCount += convertedCount;
+
+            if (SRPConfigSystems.useEvolution){
+                SRPSaveData data = SRPSaveDataInterface.get(worldIn, null, startPos);
+                int lock = SRPMixinsConfigHandler.phasepoints.biomeSpreadingPenaltyPhase;
+                if (lock < 0 || data.getEvolutionPhase(worldIn.provider.getDimension()) >= lock)
+                    data.setTotalKills(worldIn.provider.getDimension(), SRPConfigSystems.valueBlock * convertedCount, true, worldIn, true,5);
+            }
+        }
+    }
+
+    @Unique private static final Set<Block> srpmixins$listedBlocks = new HashSet<>();
+
+    @Unique
+    private static boolean srpmixins$blockIsBlacklistedForBiome(World worldIn, BlockPos pos, Block block, IBlockState state) {
+        float hardness = state.getBlockHardness(worldIn, pos);
+        if(hardness < 0.0F || hardness > SRPConfigWorld.biomeBlockIMaxH) return true;
+
+        if (!state.isFullCube() || block.isPassable(worldIn, pos) ||
+                block instanceof BlockBreakable ||
+                block instanceof BlockContainer ||
+                block instanceof BlockHorizontal ||
+                block instanceof BlockTNT ||
+                block instanceof IPlantable) return true;
+
+        if(CompatUtil.cotesia.isLoaded() && CotesiaCompat.isUncorruptible(block)) return true;
+
+        else {
+            if(srpmixins$listedBlocks.contains(block)) return !SRPConfigWorld.blockBBiomeListWhite;
+            ResourceLocation loc = block.getRegistryName();
+            if(loc == null) return SRPConfigSystems.blockBListWhite;
+            String blockName = loc.toString();
+            boolean isInList = Arrays.stream(SRPConfigWorld.blockBBiomeList).anyMatch(blockName::contains);
+            if(isInList) srpmixins$listedBlocks.add(block);
+
+            return isInList != SRPConfigWorld.blockBBiomeListWhite;
+        }
+    }
+
+    /**
+     * @author Nischhelm
+     * @reason still stupid and bad for performance
+     */
+    @Overwrite(remap = false)
+    public static void spreadBiomeBlockTrunk(World worldIn, BlockPos startPos, Random rand) {
+        if(CompatUtil.cotesia.isLoaded()) if(CotesiaCompat.spreadBiomeInject(worldIn, startPos, rand)) return;
+
+        int convertedCount = 0;
+        for (BlockPos.MutableBlockPos blockPos : BlockPos.getAllInBoxMutable(startPos.add(-1, -1, -1), startPos.add(1,1,1))) {
+            IBlockState lookingState = worldIn.getBlockState(blockPos);
+            Block lookingBlock = lookingState.getBlock();
+            if(lookingBlock instanceof IMetaName) continue;
+
+            if (lookingBlock.isWood(worldIn, blockPos)) {
+                BlockInfestationEvent event = new BlockInfestationEvent(worldIn, blockPos, lookingState, SRPBlocks.ParasiteTrunk.getDefaultState(), true, 0, false, false, true);
+                boolean isCanceled = MinecraftForge.EVENT_BUS.post(event);
+                if(event.isCanceledFully()) break;
+                if(isCanceled) continue;
+                if(event.getResultState() == null) continue;
+
+                worldIn.setBlockState(blockPos, event.getResultState());
+                if(event.increasesPoints) ++convertedCount;
+            }
+        }
+
+        if(convertedCount != 0) {
+            blockParasiteCount += convertedCount;
+            if (SRPConfigSystems.useEvolution) {
+                SRPSaveData data = SRPSaveDataInterface.get(worldIn, null, startPos);
+                int lock = SRPMixinsConfigHandler.phasepoints.biomeSpreadingPenaltyPhase;
+                if (lock < 0 || data.getEvolutionPhase(worldIn.provider.getDimension()) >= lock)
+                    data.setTotalKills(worldIn.provider.getDimension(), SRPConfigSystems.valueBlock * convertedCount, true, worldIn, true,5);
+            }
+        }
+    }
+}
