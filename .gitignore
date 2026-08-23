@@ -28,8 +28,3 @@ gradle-app.setting
 oldjars
 
 TEMPFile/
-*.jar
-!gradle/wrapper/gradle-wrapper.jar
-crash-*.txt
-crash-reports/
-*.log

@@ -18,7 +18,7 @@ import srpmixins.rules.ruleset.*;
 
 @Config(modid = SRPMixins.MODID)
 public class SRPMixinsConfigHandler {
-	@Config.Comment("Blue's Custom Toggles")
+	@Config.Comment("Blue's Custom Toggles for DerivedParasites")
 	@Config.Name("Custom")
 	public static final CustomConfig custom = new CustomConfig();
 

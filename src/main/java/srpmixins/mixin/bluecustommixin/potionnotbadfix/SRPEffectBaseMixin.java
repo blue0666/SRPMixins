@@ -4,6 +4,8 @@ import com.dhanantry.scapeandrunparasites.potion.SRPEffectBase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import srpmixins.config.SRPMixinsConfigHandler;
+import srpmixins.config.folders.CustomConfig;
 
 @Mixin(SRPEffectBase.class)
 public class SRPEffectBaseMixin {
@@ -18,6 +20,9 @@ public class SRPEffectBaseMixin {
             remap = false
     )
     private static boolean srpmixins_forceBadEffect(boolean isBadEffect) {
-        return true;
+        if (SRPMixinsConfigHandler.custom.makePotionsBad) {
+            return true;
+        }
+        return isBadEffect;
     }
 }

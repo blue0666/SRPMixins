@@ -25,8 +25,8 @@ public class CustomConfig {
     @Config.Name("MakePotionsBad")
     public boolean makePotionsBad = true;
 
-    @Config.Comment("Use normal attackEntityFrom damage instead of setHealth for minimum damage.")
-    @Config.Name("useNormalDamageForMinimum")
-    public boolean useNormalDamageForMinimum = false;
+    @Config.Comment("Custom the DistortedEnlightenment Bonus Value")
+    @Config.Name("CustomDistortedEnlightenmentValue")
+    public float customDistortedEnlightenmentValue = 2.0F;
 
 }

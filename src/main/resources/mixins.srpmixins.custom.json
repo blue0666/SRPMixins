@@ -10,7 +10,6 @@
     "derive.DistortedEnlightenmentEvents",
     "derive.EntityPCosmicalEffectClearMixin",
     "derive.EntityPCosmicalMixin",
-    "derive.EntityParasiteBaseSetHealthMixin",
     "derive.PotionDistortedEnlightenmentMixin",
     "potionnotbadfix.SRPEffectBaseMixin"
   ],

@@ -5,6 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import srpmixins.config.SRPMixinsConfigHandler;
 
 @Mixin(com.dhanantry.scapeandrunparasites.potion.DistortedEnlightenmentEvents.class)
 public class DistortedEnlightenmentEvents {
@@ -14,6 +15,7 @@ public class DistortedEnlightenmentEvents {
             remap = false
     )
     private static float srpmixins_reduceDraconiteMultiplier(float original) {
-        return 2.0F;
+        float value = SRPMixinsConfigHandler.custom.customDistortedEnlightenmentValue;
+        return value <= 0 ? original : value;
     }
 }
